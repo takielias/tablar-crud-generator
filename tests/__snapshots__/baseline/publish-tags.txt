@@ -1,0 +1,5 @@
+crud
+laravel-errors
+laravel-mail
+laravel-notifications
+laravel-pagination

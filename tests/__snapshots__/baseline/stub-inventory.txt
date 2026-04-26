@@ -1,0 +1,10 @@
+Controller.stub
+Model.stub
+layouts/app.stub
+views/create.stub
+views/edit.stub
+views/form-field.stub
+views/form.stub
+views/index.stub
+views/show.stub
+views/view-field.stub

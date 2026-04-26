@@ -1,0 +1,12 @@
+{
+    "Controller.stub": "7b0e813128a68679e833e7f4e4c302621a78dbf0529f1ea3f2bf269180c38856",
+    "Model.stub": "600f47a8b274393eb585aaee9a482ffd15d94261df90871761c008d8e29df4fd",
+    "layouts\/app.stub": "c4c2045d618520fb3d46dc9b4021379d90bc5548fdb77f1c452006f7e1063dec",
+    "views\/create.stub": "370048b612ffc87a475bc3981acd0c9071e7d6c01dde3a8e8a3c8b351284bbaa",
+    "views\/edit.stub": "2ec3d22097d13b9480b91e558f9738d616179448c2aa7468d341219cb52c63e9",
+    "views\/form-field.stub": "b75b9f2a74241db9a2742ba8e5721d264c3b0d6915137421d9424309fd28bf16",
+    "views\/form.stub": "9bc83d1b602b0f7f477f71e47c5e31a810577f8d0a6a0a4bc51a9c0226d2fff3",
+    "views\/index.stub": "8d1f16b3d258fec041d120bdad3ad30fa81279425ca57b3ea4845d0964cd6271",
+    "views\/show.stub": "3773cc3656891b5b86c441f5740874ac5eeddf276792c62b5c0b8d9049de875e",
+    "views\/view-field.stub": "b2f76c52df02a69b261c0bbd5aeb0f2fff5143d973594c8d691aff3ea026e8c1"
+}
