@@ -11,11 +11,16 @@ use Tablar\CrudGenerator\Tests\TestCase;
 
 /**
  * Multi-driver matrix: same fixture, same generator, asserts identical
- * Eloquent inference across SQLite (always available) and the live
- * MariaDB connection inside DDEV (skipped if unreachable).
+ * Eloquent inference across all three officially supported drivers:
  *
- * PostgreSQL coverage is added in CI via service containers; locally
- * the DDEV stack ships only MariaDB so we exercise that here.
+ *   - SQLite (Laravel 11+ default; bundled in PHP)
+ *   - MySQL  (covered via wire-compatible MariaDB 10.11 in DDEV)
+ *   - PostgreSQL 16 (DDEV sidecar at `pgsql:5432`, see
+ *     `.ddev/docker-compose.postgres.yaml`)
+ *
+ * Each leg provisions its own per-test database and tears it down via
+ * the finally block. Tests skip cleanly if a driver is unreachable so
+ * the suite still runs on stripped-down CI environments.
  */
 class MultiDriverIntrospectionTest extends TestCase
 {
@@ -24,8 +29,9 @@ class MultiDriverIntrospectionTest extends TestCase
     public static function driverProvider(): array
     {
         return [
-            'sqlite :memory:' => ['sqlite'],
-            'mariadb (DDEV)'  => ['mariadb'],
+            'sqlite :memory:'         => ['sqlite'],
+            'mysql (MariaDB in DDEV)' => ['mariadb'],
+            'pgsql (Postgres 16)'     => ['pgsql'],
         ];
     }
 
@@ -51,6 +57,19 @@ class MultiDriverIntrospectionTest extends TestCase
             'collation' => 'utf8mb4_unicode_ci',
             'prefix' => '',
         ]);
+
+        $app['config']->set('database.connections.pgsql', [
+            'driver' => 'pgsql',
+            'host' => env('PGSQL_HOST', 'pgsql'),
+            'port' => env('PGSQL_PORT', '5432'),
+            'database' => env('PGSQL_DATABASE', 'crud_test_'.bin2hex(random_bytes(3))),
+            'username' => env('PGSQL_USERNAME', 'postgres'),
+            'password' => env('PGSQL_PASSWORD', 'postgres'),
+            'charset' => 'utf8',
+            'prefix' => '',
+            'schema' => 'public',
+            'sslmode' => 'prefer',
+        ]);
     }
 
     private function bootDriver(string $connection): void
@@ -67,6 +86,20 @@ class MultiDriverIntrospectionTest extends TestCase
                 \DB::connection('mariadb')->statement("USE `{$db}`");
             } catch (\Throwable $e) {
                 $this->markTestSkipped("MariaDB unreachable: {$e->getMessage()}");
+            }
+        }
+
+        if ($connection === 'pgsql') {
+            try {
+                $db = config('database.connections.pgsql.database');
+                // Connect to the bootstrap `postgres` database to issue CREATE DATABASE
+                config()->set('database.connections.pgsql.database', 'postgres');
+                \DB::purge('pgsql');
+                \DB::connection('pgsql')->statement("CREATE DATABASE \"{$db}\"");
+                config()->set('database.connections.pgsql.database', $db);
+                \DB::purge('pgsql');
+            } catch (\Throwable $e) {
+                $this->markTestSkipped("PostgreSQL unreachable: {$e->getMessage()}");
             }
         }
 
@@ -91,6 +124,17 @@ class MultiDriverIntrospectionTest extends TestCase
             try {
                 $db = config('database.connections.mariadb.database');
                 \DB::connection('mariadb')->statement("DROP DATABASE IF EXISTS `{$db}`");
+            } catch (\Throwable) {
+                // best effort
+            }
+        }
+
+        if ($connection === 'pgsql') {
+            try {
+                $db = config('database.connections.pgsql.database');
+                \DB::purge('pgsql');
+                config()->set('database.connections.pgsql.database', 'postgres');
+                \DB::connection('pgsql')->statement("DROP DATABASE IF EXISTS \"{$db}\" WITH (FORCE)");
             } catch (\Throwable) {
                 // best effort
             }
@@ -127,7 +171,11 @@ class MultiDriverIntrospectionTest extends TestCase
             if ($connection === 'sqlite') {
                 self::$sqliteSnapshot = $snapshot;
             } else {
-                $this->assertSame(self::$sqliteSnapshot, $snapshot, "Inference differs between SQLite and {$connection}");
+                $this->assertSame(
+                    self::$sqliteSnapshot,
+                    $snapshot,
+                    "Inference differs between SQLite and {$connection}"
+                );
             }
 
             $this->assertContains('title', $names);
