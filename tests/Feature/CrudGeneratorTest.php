@@ -9,67 +9,40 @@ use Tablar\CrudGenerator\Tests\TestCase;
 /**
  * Feature tests for the CRUD generator command.
  *
- * These tests require a MySQL connection because the package uses
- * MySQL-specific queries (SHOW COLUMNS, SHOW KEYS, INFORMATION_SCHEMA).
- *
- * Start DDEV or set DB_HOST, DB_DATABASE, DB_USERNAME, DB_PASSWORD to run.
+ * Runs against SQLite :memory: by default — no external DB required.
+ * The driver-agnostic Schema API (Laravel 11+) lets the generator work
+ * across MySQL, MariaDB, PostgreSQL, SQLite, and SQL Server alike;
+ * see CrudGeneratorMultiDriverTest for live multi-driver coverage.
  */
 class CrudGeneratorTest extends TestCase
 {
     private Filesystem $files;
     private string $testTable = 'crud_test_posts';
-    private static bool $mysqlAvailable = false;
-    private static bool $checkedMysql = false;
-
-    private static function checkMysqlAvailability(): bool
-    {
-        if (self::$checkedMysql) {
-            return self::$mysqlAvailable;
-        }
-        self::$checkedMysql = true;
-
-        $host = $_ENV['DB_HOST'] ?? 'db';
-        $port = (int) ($_ENV['DB_PORT'] ?? 3306);
-        $connection = @fsockopen($host, $port, $errno, $errstr, 2);
-        if ($connection) {
-            fclose($connection);
-            self::$mysqlAvailable = true;
-        }
-
-        return self::$mysqlAvailable;
-    }
 
     protected function defineEnvironment($app): void
     {
         parent::defineEnvironment($app);
 
-        if (self::checkMysqlAvailability()) {
-            $app['config']->set('database.default', 'mysql');
-            $app['config']->set('database.connections.mysql', [
-                'driver' => 'mysql',
-                'host' => env('DB_HOST', 'db'),
-                'port' => env('DB_PORT', '3306'),
-                'database' => env('DB_DATABASE', 'db'),
-                'username' => env('DB_USERNAME', 'db'),
-                'password' => env('DB_PASSWORD', 'db'),
-                'charset' => 'utf8mb4',
-                'collation' => 'utf8mb4_unicode_ci',
-                'prefix' => '',
-            ]);
-        }
+        $app['config']->set('database.default', 'sqlite');
+        $app['config']->set('database.connections.sqlite', [
+            'driver' => 'sqlite',
+            'database' => ':memory:',
+            'prefix' => '',
+            'foreign_key_constraints' => true,
+        ]);
+
+        // Override the production layout so tests don't depend on the
+        // tablar package being installed alongside crud-generator. The
+        // generator falls back to scaffolding a layouts.app stub.
+        $app['config']->set('crud.layout', 'layouts.app');
     }
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        if (!self::$mysqlAvailable) {
-            $this->markTestSkipped('MySQL not available — feature tests require MySQL (SHOW COLUMNS, INFORMATION_SCHEMA).');
-        }
-
         $this->files = new Filesystem();
 
-        Schema::dropIfExists($this->testTable);
         Schema::create($this->testTable, function ($table) {
             $table->id();
             $table->string('title');
@@ -82,18 +55,9 @@ class CrudGeneratorTest extends TestCase
 
     protected function tearDown(): void
     {
-        if (self::$mysqlAvailable) {
-            try {
-                Schema::dropIfExists($this->testTable);
-                Schema::dropIfExists('crud_test_soft_items');
-            } catch (\Exception $e) {
-                // Ignore cleanup errors
-            }
-
-            $this->cleanGeneratedFiles('CrudTestPost');
-            $this->cleanGeneratedFiles('Article');
-            $this->cleanGeneratedFiles('CrudTestSoftItem');
-        }
+        $this->cleanGeneratedFiles('CrudTestPost');
+        $this->cleanGeneratedFiles('Article');
+        $this->cleanGeneratedFiles('CrudTestSoftItem');
 
         parent::tearDown();
     }
@@ -431,7 +395,7 @@ class CrudGeneratorTest extends TestCase
             ->assertSuccessful();
 
         $content = $this->files->get(resource_path('views/crud-test-post/index.blade.php'));
-        $this->assertStringContainsString("@extends('tablar::page')", $content);
+        $this->assertStringContainsString("@extends('layouts.app')", $content);
 
         $this->restoreRoutesFile($originalRoutes);
     }

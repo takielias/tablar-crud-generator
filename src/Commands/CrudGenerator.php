@@ -40,11 +40,9 @@ class CrudGenerator extends GeneratorCommand
     /**
      * Execute the console command.
      *
-     * @return bool|null
      * @throws \Illuminate\Contracts\Filesystem\FileNotFoundException
-     *
      */
-    public function handle()
+    public function handle(): int
     {
         $this->info('Running Crud Generator ...');
 
@@ -52,23 +50,16 @@ class CrudGenerator extends GeneratorCommand
 
         $this->table = $this->getNameInput();
 
-        // If table not exist in DB return
-        if (!$this->tableExists()) {
+        if (! $this->tableExists()) {
             $this->error("`{$this->table}` table not exist");
 
-            return false;
+            return self::FAILURE;
         }
 
-        // set language
         $this->_setLanguage();
-
-        // Build the class name from table name
         $this->name = $this->_buildClassName();
+        $this->routeName = $this->_buildRouteName();
 
-        // Build the route name
-        $this->routeName = $this->_buildRouteName(); 
-
-        // Generate the crud
         $this->buildOptions()
             ->buildController()
             ->buildModel()
@@ -77,7 +68,7 @@ class CrudGenerator extends GeneratorCommand
 
         $this->info('Created Successfully.');
 
-        return true;
+        return self::SUCCESS;
     }
 
     /**
