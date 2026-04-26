@@ -2,46 +2,43 @@
 
 namespace Tablar\CrudGenerator;
 
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 /**
  * Class ModelGenerator.
+ *
+ * Builds Eloquent relationship declarations + property docblocks by
+ * inspecting the database schema. Driver-agnostic: relies entirely on
+ * Laravel 11+ `Schema::getForeignKeys()`, `Schema::getIndexes()`, and
+ * `Schema::getTables()`. Works against MySQL, MariaDB, PostgreSQL,
+ * SQLite, and SQL Server alike.
  */
 class ModelGenerator
 {
-    private $functions = null;
+    private ?string $functions = null;
+    private string $properties;
 
-    private $table = null;
-    private $properties = null;
-    private $modelNamespace = 'App';
-
-    /**
-     * ModelGenerator constructor.
-     *
-     * @param string $table
-     * @param string $properties
-     * @param string $modelNamespace
-     */
-    public function __construct(string $table, string $properties, string $modelNamespace)
-    {
-        $this->table = $table;
+    public function __construct(
+        private string $table,
+        string $properties,
+        private string $modelNamespace = 'App',
+    ) {
         $this->properties = $properties;
-        $this->modelNamespace = $modelNamespace;
         $this->_init();
     }
 
     /**
      * Get all the eloquent relations.
      *
-     * @return array
+     * @return array{0: ?string, 1: string}
      */
-    public function getEloquentRelations()
+    public function getEloquentRelations(): array
     {
         return [$this->functions, $this->properties];
     }
 
-    private function _init()
+    private function _init(): void
     {
         foreach ($this->_getTableRelations() as $relation) {
             if ($relation->ref) {
@@ -56,40 +53,33 @@ class ModelGenerator
     }
 
     /**
-     * @param $relation
-     * @param $tableKeys
+     * Decide hasOne vs hasMany based on the reference table's index shape.
      *
-     * @return string
+     * @param  array<int, array<string, mixed>>  $tableKeys  output of Schema::getIndexes()
      */
-    private function _getEloquent($relation, $tableKeys)
+    private function _getEloquent(object $relation, array $tableKeys): string
     {
-        $eloquent = '';
-        foreach ($tableKeys as $tableKey) {
-            if ($relation->foreign_key == $tableKey->Column_name) {
-                $eloquent = 'hasMany';
+        $eloquent = 'hasMany';
 
-                if ($tableKey->Key_name == 'PRIMARY') {
-                    $eloquent = 'hasOne';
-                } elseif ($tableKey->Non_unique == 0 && $tableKey->Seq_in_index == 1) {
-                    $eloquent = 'hasOne';
-                }
+        foreach ($tableKeys as $idx) {
+            $columns = $idx['columns'] ?? [];
+            if (! in_array($relation->foreign_key, $columns, true)) {
+                continue;
+            }
+
+            if (! empty($idx['primary'])) {
+                $eloquent = 'hasOne';
+            } elseif (! empty($idx['unique']) && ($columns[0] ?? null) === $relation->foreign_key) {
+                $eloquent = 'hasOne';
             }
         }
 
         return $eloquent;
     }
 
-    /**
-     * @param string $relation
-     * @param string $table
-     * @param string $foreign_key
-     * @param string $local_key
-     *
-     * @return string
-     */
-    private function _getFunction(string $relation, string $table, string $foreign_key, string $local_key)
+    private function _getFunction(string $relation, string $table, string $foreign_key, string $local_key): string
     {
-        list($model, $relationName) = $this->_getModelName($table, $relation);
+        [$model, $relationName] = $this->_getModelName($table, $relation);
         $relClass = ucfirst($relation);
 
         switch ($relation) {
@@ -97,7 +87,7 @@ class ModelGenerator
                 $this->properties .= "\n * @property $model $$relationName";
                 break;
             case 'hasMany':
-                $this->properties .= "\n * @property ".$model."[] $$relationName";
+                $this->properties .= "\n * @property ".$model.'[] $'.$relationName;
                 break;
         }
 
@@ -113,62 +103,72 @@ class ModelGenerator
     }
 
     /**
-     * Get the name relation and model.
-     *
-     * @param $name
-     * @param $relation
-     *
-     * @return array
+     * @return array{0: string, 1: string}  [studly model name, camel relation name]
      */
-    private function _getModelName($name, $relation)
+    private function _getModelName(string $name, string $relation): array
     {
         $class = Str::studly(Str::singular($name));
-        $relationName = '';
-
-        switch ($relation) {
-            case 'hasOne':
-                $relationName = Str::camel(Str::singular($name));
-                break;
-            case 'hasMany':
-                $relationName = Str::camel(Str::plural($name));
-                break;
-        }
+        $relationName = match ($relation) {
+            'hasOne' => Str::camel(Str::singular($name)),
+            'hasMany' => Str::camel(Str::plural($name)),
+            default => '',
+        };
 
         return [$class, $relationName];
     }
 
     /**
-     * Get all relations from Table.
+     * Resolve foreign-key relations driving this table, in both directions.
      *
-     * @return array
+     * - ref=1: this table is referenced by another (potential hasMany/hasOne)
+     * - ref=0: this table references another (potential belongsTo, modeled
+     *   as hasOne in the original code path — preserved for back-compat)
+     *
+     * @return array<int, object{ref_table:string, foreign_key:string, local_key:string, ref:string}>
      */
-    private function _getTableRelations()
+    private function _getTableRelations(): array
     {
-        $db = DB::getDatabaseName();
-        $sql = <<<SQL
-SELECT TABLE_NAME ref_table, COLUMN_NAME foreign_key, REFERENCED_COLUMN_NAME local_key, '1' ref
-  FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
-  WHERE REFERENCED_TABLE_NAME = '$this->table' AND TABLE_SCHEMA = '$db'
-UNION
-SELECT REFERENCED_TABLE_NAME ref_table, REFERENCED_COLUMN_NAME foreign_key, COLUMN_NAME local_key, '0' ref
-  FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
-  WHERE TABLE_NAME = '$this->table' AND TABLE_SCHEMA = '$db' AND REFERENCED_TABLE_NAME IS NOT NULL
+        $relations = [];
 
-ORDER BY ref_table ASC
-SQL;
+        // Outbound: this table → other table (ref=0)
+        foreach (Schema::getForeignKeys($this->table) as $fk) {
+            $relations[] = (object) [
+                'ref_table' => $fk['foreign_table'],
+                'foreign_key' => $fk['columns'][0] ?? '',
+                'local_key' => $fk['foreign_columns'][0] ?? '',
+                'ref' => '0',
+            ];
+        }
 
-        return DB::select($sql);
+        // Inbound: other table → this table (ref=1)
+        foreach (Schema::getTables() as $tbl) {
+            $name = $tbl['name'] ?? null;
+            if ($name === null || $name === $this->table) {
+                continue;
+            }
+            foreach (Schema::getForeignKeys($name) as $fk) {
+                if (($fk['foreign_table'] ?? null) !== $this->table) {
+                    continue;
+                }
+                $relations[] = (object) [
+                    'ref_table' => $name,
+                    'foreign_key' => $fk['columns'][0] ?? '',
+                    'local_key' => $fk['foreign_columns'][0] ?? '',
+                    'ref' => '1',
+                ];
+            }
+        }
+
+        usort($relations, static fn (object $a, object $b): int => strcmp($a->ref_table, $b->ref_table));
+
+        return $relations;
     }
 
     /**
-     * Get all Keys from table.
-     *
-     * @param $table
-     *
-     * @return array
+     * @return array<int, array<string, mixed>>
      */
-    private function _getTableKeys($table)
+    private function _getTableKeys(string $table): array
     {
-        return DB::select("SHOW KEYS FROM {$table}");
+        return Schema::getIndexes($table);
     }
 }

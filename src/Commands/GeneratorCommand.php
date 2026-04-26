@@ -357,34 +357,38 @@ abstract class GeneratorCommand extends Command
     }
 
     /**
-     * Get the DB Table columns.
+     * Get the DB Table columns via Laravel's driver-agnostic Schema API.
      *
-     * @return array
+     * Each column is an associative array with at least:
+     *   name (string), nullable (bool), default (mixed|null),
+     *   type_name (string), type (string), auto_increment (bool).
+     *
+     * @return array<int, array<string, mixed>>
      */
-    protected function getColumns()
+    protected function getColumns(): array
     {
         if (empty($this->tableColumns)) {
-            $this->tableColumns = DB::select('SHOW COLUMNS FROM ' . $this->table);
+            $this->tableColumns = Schema::getColumns($this->table);
         }
 
         return $this->tableColumns;
     }
 
     /**
-     * @return array
+     * @return array<int, string>
      */
-    protected function getFilteredColumns()
+    protected function getFilteredColumns(): array
     {
         $unwanted = $this->unwantedColumns;
-        $columns = [];
+        $columns = array_map(
+            static fn (array $column): string => $column['name'],
+            $this->getColumns()
+        );
 
-        foreach ($this->getColumns() as $column) {
-            $columns[] = $column->Field;
-        }
-
-        return array_filter($columns, function ($value) use ($unwanted) {
-            return !in_array($value, $unwanted);
-        });
+        return array_values(array_filter(
+            $columns,
+            static fn (string $name): bool => ! in_array($name, $unwanted, true)
+        ));
     }
 
     /**
@@ -398,14 +402,14 @@ abstract class GeneratorCommand extends Command
         $rulesArray = [];
         $softDeletesNamespace = $softDeletes = '';
 
-        foreach ($this->getColumns() as $value) {
-            $properties .= "\n * @property $$value->Field";
+        foreach ($this->getColumns() as $column) {
+            $properties .= "\n * @property $".$column['name'];
 
-            if ($value->Null == 'NO') {
-                $rulesArray[$value->Field] = 'required';
+            if (! ($column['nullable'] ?? true)) {
+                $rulesArray[$column['name']] = 'required';
             }
 
-            if ($value->Field == 'deleted_at') {
+            if ($column['name'] === 'deleted_at') {
                 $softDeletesNamespace = "use Illuminate\Database\Eloquent\SoftDeletes;\n";
                 $softDeletes = "use SoftDeletes;\n";
             }
