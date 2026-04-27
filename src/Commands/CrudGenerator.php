@@ -2,6 +2,7 @@
 
 namespace Tablar\CrudGenerator\Commands;
 
+use Illuminate\Contracts\Filesystem\FileNotFoundException;
 use Illuminate\Support\Pluralizer;
 use Illuminate\Support\Str;
 
@@ -40,7 +41,7 @@ class CrudGenerator extends GeneratorCommand
     /**
      * Execute the console command.
      *
-     * @throws \Illuminate\Contracts\Filesystem\FileNotFoundException
+     * @throws FileNotFoundException
      */
     public function handle(): int
     {
@@ -75,8 +76,8 @@ class CrudGenerator extends GeneratorCommand
      * Build the Controller Class and save in app/Http/Controllers.
      *
      * @return $this
-     * @throws \Illuminate\Contracts\Filesystem\FileNotFoundException
      *
+     * @throws FileNotFoundException
      */
     protected function buildController()
     {
@@ -101,8 +102,8 @@ class CrudGenerator extends GeneratorCommand
 
     /**
      * @return $this
-     * @throws \Illuminate\Contracts\Filesystem\FileNotFoundException
      *
+     * @throws FileNotFoundException
      */
     protected function buildModel()
     {
@@ -128,8 +129,8 @@ class CrudGenerator extends GeneratorCommand
 
     /**
      * @return $this
-     * @throws \Illuminate\Contracts\Filesystem\FileNotFoundException
      *
+     * @throws FileNotFoundException
      * @throws \Exception
      */
     protected function buildViews()
@@ -174,19 +175,19 @@ class CrudGenerator extends GeneratorCommand
      * Build the Controller Class and save in app/Http/Controllers.
      *
      * @return $this
-     * @throws \Illuminate\Contracts\Filesystem\FileNotFoundException
      *
+     * @throws FileNotFoundException
      */
     protected function buildRoute()
-    {       
+    {
         $route = "Route::resource('/";
-        $route .= $this->routeName . "', ";
-        $route .= $this->controllerNamespace ."\\". $this->name;
+        $route .= $this->routeName."', ";
+        $route .= $this->controllerNamespace.'\\'.$this->name;
         $route .= 'Controller::class);';
-      
-        $routesPath = base_path("routes/web.php");
 
-        $this->files->append($routesPath, $route . PHP_EOL); 
+        $routesPath = base_path('routes/web.php');
+
+        $this->files->append($routesPath, $route.PHP_EOL);
 
         $this->info('Creating Route ...');
 
@@ -195,13 +196,12 @@ class CrudGenerator extends GeneratorCommand
 
     /**
      * Make the class name from table name.
-     *
      */
     private function _setLanguage()
-    {        
-        if($this->crudOptions['lang']){
+    {
+        if ($this->crudOptions['lang']) {
             Pluralizer::useLanguage($this->crudOptions['lang']);
-        } 
+        }
     }
 
     /**
@@ -210,10 +210,11 @@ class CrudGenerator extends GeneratorCommand
      * @return string
      */
     private function _buildRouteName()
-    {       
-        if($this->crudOptions['route']){
+    {
+        if ($this->crudOptions['route']) {
             return $this->crudOptions['route'];
-        } 
+        }
+
         return strtolower($this->name);
     }
 
@@ -224,9 +225,10 @@ class CrudGenerator extends GeneratorCommand
      */
     private function _buildClassName()
     {
-        if($this->crudOptions['crud-name']){
+        if ($this->crudOptions['crud-name']) {
             return ucfirst($this->crudOptions['crud-name']);
         }
+
         return Str::studly(Str::singular($this->table));
     }
 }

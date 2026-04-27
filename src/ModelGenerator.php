@@ -17,6 +17,7 @@ use Illuminate\Support\Str;
 class ModelGenerator
 {
     private ?string $functions = null;
+
     private string $properties;
 
     public function __construct(
@@ -103,7 +104,7 @@ class ModelGenerator
     }
 
     /**
-     * @return array{0: string, 1: string}  [studly model name, camel relation name]
+     * @return array{0: string, 1: string} [studly model name, camel relation name]
      */
     private function _getModelName(string $name, string $relation): array
     {

@@ -2,14 +2,15 @@
 
 namespace Tablar\CrudGenerator\Commands;
 
-use Tablar\CrudGenerator\ModelGenerator;
 use Illuminate\Console\Command;
+use Illuminate\Contracts\Filesystem\FileNotFoundException;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Symfony\Component\Console\Input\InputArgument;
+use Tablar\CrudGenerator\ModelGenerator;
 
 /**
  * Class GeneratorCommand.
@@ -19,7 +20,7 @@ abstract class GeneratorCommand extends Command
     /**
      * The filesystem instance.
      *
-     * @var \Illuminate\Filesystem\Filesystem
+     * @var Filesystem
      */
     protected $files;
 
@@ -97,7 +98,6 @@ abstract class GeneratorCommand extends Command
     /**
      * Create a new controller creator command instance.
      *
-     * @param \Illuminate\Filesystem\Filesystem $files
      *
      * @return void
      */
@@ -136,13 +136,12 @@ abstract class GeneratorCommand extends Command
     /**
      * Build the directory if necessary.
      *
-     * @param string $path
-     *
+     * @param  string  $path
      * @return string
      */
     protected function makeDirectory($path)
     {
-        if (!$this->files->isDirectory(dirname($path))) {
+        if (! $this->files->isDirectory(dirname($path))) {
             $this->files->makeDirectory(dirname($path), 0777, true, true);
         }
 
@@ -151,9 +150,6 @@ abstract class GeneratorCommand extends Command
 
     /**
      * Write the file/Class.
-     *
-     * @param $path
-     * @param $content
      */
     protected function write($path, $content)
     {
@@ -163,23 +159,22 @@ abstract class GeneratorCommand extends Command
     /**
      * Get the stub file.
      *
-     * @param string $type
-     * @param boolean $content
-     *
+     * @param  string  $type
+     * @param  bool  $content
      * @return string
-     * @throws \Illuminate\Contracts\Filesystem\FileNotFoundException
      *
+     * @throws FileNotFoundException
      */
     protected function getStub($type, $content = true)
     {
         $stub_path = config('crud.stub_path', 'default');
         if ($stub_path == 'default') {
-            $stub_path = __DIR__ . '/../stubs/';
+            $stub_path = __DIR__.'/../stubs/';
         }
 
-        $path = Str::finish($stub_path, '/') . "{$type}.stub";
+        $path = Str::finish($stub_path, '/')."{$type}.stub";
 
-        if (!$content) {
+        if (! $content) {
             return $path;
         }
 
@@ -187,8 +182,6 @@ abstract class GeneratorCommand extends Command
     }
 
     /**
-     * @param $no
-     *
      * @return string
      */
     private function _getSpace($no = 1)
@@ -202,29 +195,24 @@ abstract class GeneratorCommand extends Command
     }
 
     /**
-     * @param $name
-     *
      * @return string
      */
     protected function _getControllerPath($name)
     {
-        return app_path($this->_getNamespacePath($this->controllerNamespace) . "{$name}Controller.php");
+        return app_path($this->_getNamespacePath($this->controllerNamespace)."{$name}Controller.php");
     }
 
     /**
-     * @param $name
-     *
      * @return string
      */
     protected function _getModelPath($name)
     {
-        return $this->makeDirectory(app_path($this->_getNamespacePath($this->modelNamespace) . "{$name}.php"));
+        return $this->makeDirectory(app_path($this->_getNamespacePath($this->modelNamespace)."{$name}.php"));
     }
 
     /**
      * Get the path from namespace.
      *
-     * @param $namespace
      *
      * @return string
      */
@@ -242,12 +230,10 @@ abstract class GeneratorCommand extends Command
      */
     private function _getLayoutPath()
     {
-        return $this->makeDirectory(resource_path("/views/layouts/app.blade.php"));
+        return $this->makeDirectory(resource_path('/views/layouts/app.blade.php'));
     }
 
     /**
-     * @param $view
-     *
      * @return string
      */
     protected function _getViewPath($view)
@@ -281,13 +267,10 @@ abstract class GeneratorCommand extends Command
     /**
      * Build the form fields for form.
      *
-     * @param $title
-     * @param $column
-     * @param string $type
-     *
+     * @param  string  $type
      * @return mixed
-     * @throws \Illuminate\Contracts\Filesystem\FileNotFoundException
      *
+     * @throws FileNotFoundException
      */
     protected function getField($title, $column, $type = 'form-field')
     {
@@ -302,8 +285,6 @@ abstract class GeneratorCommand extends Command
     }
 
     /**
-     * @param $title
-     *
      * @return mixed
      */
     protected function getHead($title)
@@ -315,13 +296,11 @@ abstract class GeneratorCommand extends Command
         return str_replace(
             array_keys($replace),
             array_values($replace),
-            $this->_getSpace(10) . '<th>{{title}}</th>' . "\n"
+            $this->_getSpace(10).'<th>{{title}}</th>'."\n"
         );
     }
 
     /**
-     * @param $column
-     *
      * @return mixed
      */
     protected function getBody($column)
@@ -333,7 +312,7 @@ abstract class GeneratorCommand extends Command
         return str_replace(
             array_keys($replace),
             array_values($replace),
-            $this->_getSpace(11) . '<td>{{ ${{modelNameLowerCase}}->{{column}} }}</td>' . "\n"
+            $this->_getSpace(11).'<td>{{ ${{modelNameLowerCase}}->{{column}} }}</td>'."\n"
         );
     }
 
@@ -344,7 +323,7 @@ abstract class GeneratorCommand extends Command
      */
     protected function buildLayout(): void
     {
-        if (!(view()->exists($this->layout))) {
+        if (! (view()->exists($this->layout))) {
 
             $this->info('Creating Layout ...');
 
@@ -434,7 +413,7 @@ abstract class GeneratorCommand extends Command
 
             // Add quotes to the unwanted columns for fillable
             array_walk($filterColumns, function (&$value) {
-                $value = "'" . $value . "'";
+                $value = "'".$value."'";
             });
 
             // CSV format
@@ -443,7 +422,7 @@ abstract class GeneratorCommand extends Command
 
         $properties .= "\n *";
 
-        list($relations, $properties) = (new ModelGenerator($this->table, $properties, $this->modelNamespace))->getEloquentRelations();
+        [$relations, $properties] = (new ModelGenerator($this->table, $properties, $this->modelNamespace))->getEloquentRelations();
 
         return [
             '{{fillable}}' => $fillable(),
@@ -476,15 +455,15 @@ abstract class GeneratorCommand extends Command
         $crudName = $this->option('crud-name');
         $lang = $this->option('lang');
 
-        if (!empty($route)) {
+        if (! empty($route)) {
             $this->options['route'] = $route;
         }
 
-        if (!empty($crudName)) {
+        if (! empty($crudName)) {
             $this->options['crud-name'] = $crudName;
         }
 
-        if (!empty($lang)) {
+        if (! empty($lang)) {
             $this->options['lang'] = $lang;
         }
 

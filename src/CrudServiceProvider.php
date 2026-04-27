@@ -2,8 +2,8 @@
 
 namespace Tablar\CrudGenerator;
 
-use Tablar\CrudGenerator\Commands\CrudGenerator;
 use Illuminate\Support\ServiceProvider;
+use Tablar\CrudGenerator\Commands\CrudGenerator;
 
 /**
  * Class CrudServiceProvider.
@@ -24,7 +24,7 @@ class CrudServiceProvider extends ServiceProvider
         }
 
         $this->publishes([
-            __DIR__ . '/config/crud.php' => config_path('crud.php'),
+            __DIR__.'/config/crud.php' => config_path('crud.php'),
         ], 'crud');
     }
 
