@@ -29,9 +29,9 @@ class MultiDriverIntrospectionTest extends TestCase
     public static function driverProvider(): array
     {
         return [
-            'sqlite :memory:'         => ['sqlite'],
+            'sqlite :memory:' => ['sqlite'],
             'mysql (MariaDB in DDEV)' => ['mariadb'],
-            'pgsql (Postgres 16)'     => ['pgsql'],
+            'pgsql (Postgres 16)' => ['pgsql'],
         ];
     }
 

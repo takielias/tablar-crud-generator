@@ -63,7 +63,7 @@ class SchemaIntrospectionTest extends TestCase
         return $ref->invoke($cmd);
     }
 
-    public function test_getColumns_returns_schema_array_shape(): void
+    public function test_get_columns_returns_schema_array_shape(): void
     {
         $columns = $this->invoke($this->command(), 'getColumns');
 
@@ -81,7 +81,7 @@ class SchemaIntrospectionTest extends TestCase
         $this->assertArrayHasKey('type', $first);
     }
 
-    public function test_getFilteredColumns_excludes_unwanted(): void
+    public function test_get_filtered_columns_excludes_unwanted(): void
     {
         $filtered = $this->invoke($this->command(), 'getFilteredColumns');
 
@@ -95,7 +95,7 @@ class SchemaIntrospectionTest extends TestCase
         $this->assertContains('author_id', $filtered);
     }
 
-    public function test_modelReplacements_marks_required_for_non_nullable(): void
+    public function test_model_replacements_marks_required_for_non_nullable(): void
     {
         $replacements = $this->invoke($this->command(), 'modelReplacements');
 
@@ -107,7 +107,7 @@ class SchemaIntrospectionTest extends TestCase
         $this->assertStringNotContainsString("'body' => 'required'", $rules);
     }
 
-    public function test_modelReplacements_emits_softdeletes_when_deleted_at_present(): void
+    public function test_model_replacements_emits_softdeletes_when_deleted_at_present(): void
     {
         $replacements = $this->invoke($this->command(), 'modelReplacements');
 
@@ -117,7 +117,7 @@ class SchemaIntrospectionTest extends TestCase
         $this->assertStringContainsString('SoftDeletes', $replacements['{{softDeletesNamespace}}']);
     }
 
-    public function test_modelReplacements_omits_softdeletes_when_no_deleted_at(): void
+    public function test_model_replacements_omits_softdeletes_when_no_deleted_at(): void
     {
         Schema::dropIfExists('posts');
         Schema::create('posts', function (Blueprint $t): void {

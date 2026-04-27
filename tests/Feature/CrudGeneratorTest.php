@@ -17,6 +17,7 @@ use Tablar\CrudGenerator\Tests\TestCase;
 class CrudGeneratorTest extends TestCase
 {
     private Filesystem $files;
+
     private string $testTable = 'crud_test_posts';
 
     protected function defineEnvironment($app): void
@@ -41,7 +42,7 @@ class CrudGeneratorTest extends TestCase
     {
         parent::setUp();
 
-        $this->files = new Filesystem();
+        $this->files = new Filesystem;
 
         Schema::create($this->testTable, function ($table) {
             $table->id();
@@ -102,7 +103,7 @@ class CrudGeneratorTest extends TestCase
         $this->files->put(base_path('routes/web.php'), $originalContent);
     }
 
-    public function testCrudGeneratorCreatesController(): void
+    public function test_crud_generator_creates_controller(): void
     {
         $originalRoutes = $this->getOriginalRoutes();
 
@@ -126,7 +127,7 @@ class CrudGeneratorTest extends TestCase
         $this->restoreRoutesFile($originalRoutes);
     }
 
-    public function testCrudGeneratorCreatesModel(): void
+    public function test_crud_generator_creates_model(): void
     {
         $originalRoutes = $this->getOriginalRoutes();
 
@@ -148,7 +149,7 @@ class CrudGeneratorTest extends TestCase
         $this->restoreRoutesFile($originalRoutes);
     }
 
-    public function testModelExcludesUnwantedColumns(): void
+    public function test_model_excludes_unwanted_columns(): void
     {
         $originalRoutes = $this->getOriginalRoutes();
 
@@ -169,7 +170,7 @@ class CrudGeneratorTest extends TestCase
         $this->restoreRoutesFile($originalRoutes);
     }
 
-    public function testModelGeneratesRequiredValidationRules(): void
+    public function test_model_generates_required_validation_rules(): void
     {
         $originalRoutes = $this->getOriginalRoutes();
 
@@ -185,7 +186,7 @@ class CrudGeneratorTest extends TestCase
         $this->restoreRoutesFile($originalRoutes);
     }
 
-    public function testNullableColumnsAreNotRequired(): void
+    public function test_nullable_columns_are_not_required(): void
     {
         $originalRoutes = $this->getOriginalRoutes();
 
@@ -200,7 +201,7 @@ class CrudGeneratorTest extends TestCase
         $this->restoreRoutesFile($originalRoutes);
     }
 
-    public function testCrudGeneratorCreatesViews(): void
+    public function test_crud_generator_creates_views(): void
     {
         $originalRoutes = $this->getOriginalRoutes();
 
@@ -209,16 +210,16 @@ class CrudGeneratorTest extends TestCase
 
         $viewPath = resource_path('views/crud-test-post');
 
-        $this->assertFileExists($viewPath . '/index.blade.php');
-        $this->assertFileExists($viewPath . '/create.blade.php');
-        $this->assertFileExists($viewPath . '/edit.blade.php');
-        $this->assertFileExists($viewPath . '/show.blade.php');
-        $this->assertFileExists($viewPath . '/form.blade.php');
+        $this->assertFileExists($viewPath.'/index.blade.php');
+        $this->assertFileExists($viewPath.'/create.blade.php');
+        $this->assertFileExists($viewPath.'/edit.blade.php');
+        $this->assertFileExists($viewPath.'/show.blade.php');
+        $this->assertFileExists($viewPath.'/form.blade.php');
 
         $this->restoreRoutesFile($originalRoutes);
     }
 
-    public function testIndexViewContainsTableColumns(): void
+    public function test_index_view_contains_table_columns(): void
     {
         $originalRoutes = $this->getOriginalRoutes();
 
@@ -237,7 +238,7 @@ class CrudGeneratorTest extends TestCase
         $this->restoreRoutesFile($originalRoutes);
     }
 
-    public function testFormViewContainsFormFacadeCalls(): void
+    public function test_form_view_contains_form_facade_calls(): void
     {
         $originalRoutes = $this->getOriginalRoutes();
 
@@ -255,7 +256,7 @@ class CrudGeneratorTest extends TestCase
         $this->restoreRoutesFile($originalRoutes);
     }
 
-    public function testShowViewContainsViewFields(): void
+    public function test_show_view_contains_view_fields(): void
     {
         $originalRoutes = $this->getOriginalRoutes();
 
@@ -271,7 +272,7 @@ class CrudGeneratorTest extends TestCase
         $this->restoreRoutesFile($originalRoutes);
     }
 
-    public function testCrudGeneratorAppendsRoute(): void
+    public function test_crud_generator_appends_route(): void
     {
         $originalRoutes = $this->getOriginalRoutes();
 
@@ -284,7 +285,7 @@ class CrudGeneratorTest extends TestCase
         $this->restoreRoutesFile($originalRoutes);
     }
 
-    public function testCrudGeneratorWithCustomRoute(): void
+    public function test_crud_generator_with_custom_route(): void
     {
         $originalRoutes = $this->getOriginalRoutes();
 
@@ -302,7 +303,7 @@ class CrudGeneratorTest extends TestCase
         $this->restoreRoutesFile($originalRoutes);
     }
 
-    public function testCrudGeneratorWithCustomCrudName(): void
+    public function test_crud_generator_with_custom_crud_name(): void
     {
         $originalRoutes = $this->getOriginalRoutes();
 
@@ -317,13 +318,13 @@ class CrudGeneratorTest extends TestCase
         $this->restoreRoutesFile($originalRoutes);
     }
 
-    public function testCrudGeneratorFailsForNonExistentTable(): void
+    public function test_crud_generator_fails_for_non_existent_table(): void
     {
         $this->artisan('make:crud', ['name' => 'non_existent_table'])
             ->expectsOutput('`non_existent_table` table not exist');
     }
 
-    public function testSoftDeletesIncludedWhenDeletedAtColumnExists(): void
+    public function test_soft_deletes_included_when_deleted_at_column_exists(): void
     {
         $originalRoutes = $this->getOriginalRoutes();
 
@@ -346,7 +347,7 @@ class CrudGeneratorTest extends TestCase
         $this->restoreRoutesFile($originalRoutes);
     }
 
-    public function testSoftDeletesNotIncludedWhenNoDeletedAtColumn(): void
+    public function test_soft_deletes_not_included_when_no_deleted_at_column(): void
     {
         $originalRoutes = $this->getOriginalRoutes();
 
@@ -361,7 +362,7 @@ class CrudGeneratorTest extends TestCase
         $this->restoreRoutesFile($originalRoutes);
     }
 
-    public function testControllerUsesCorrectNamespace(): void
+    public function test_controller_uses_correct_namespace(): void
     {
         $originalRoutes = $this->getOriginalRoutes();
 
@@ -374,7 +375,7 @@ class CrudGeneratorTest extends TestCase
         $this->restoreRoutesFile($originalRoutes);
     }
 
-    public function testModelUsesCorrectNamespace(): void
+    public function test_model_uses_correct_namespace(): void
     {
         $originalRoutes = $this->getOriginalRoutes();
 
@@ -387,7 +388,7 @@ class CrudGeneratorTest extends TestCase
         $this->restoreRoutesFile($originalRoutes);
     }
 
-    public function testViewsUseConfiguredLayout(): void
+    public function test_views_use_configured_layout(): void
     {
         $originalRoutes = $this->getOriginalRoutes();
 
@@ -400,7 +401,7 @@ class CrudGeneratorTest extends TestCase
         $this->restoreRoutesFile($originalRoutes);
     }
 
-    public function testControllerHasPagination(): void
+    public function test_controller_has_pagination(): void
     {
         $originalRoutes = $this->getOriginalRoutes();
 
@@ -413,7 +414,7 @@ class CrudGeneratorTest extends TestCase
         $this->restoreRoutesFile($originalRoutes);
     }
 
-    public function testControllerHasAllCrudMethods(): void
+    public function test_controller_has_all_crud_methods(): void
     {
         $originalRoutes = $this->getOriginalRoutes();
 

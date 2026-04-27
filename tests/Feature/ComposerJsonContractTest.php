@@ -44,4 +44,37 @@ class ComposerJsonContractTest extends TestCase
             $this->assertStringNotContainsString('>=10.0', $constraint, "Package {$package} retains legacy >=10.0 constraint");
         }
     }
+
+    public function test_no_loose_ge_constraints_anywhere(): void
+    {
+        $composer = $this->composer();
+        $haystack = json_encode(array_merge($composer['require'] ?? [], $composer['require-dev'] ?? []));
+
+        $this->assertDoesNotMatchRegularExpression('/>=\s*\d/', $haystack);
+    }
+
+    public function test_phpunit_pinned_to_modern_majors(): void
+    {
+        $constraint = $this->composer()['require-dev']['phpunit/phpunit'] ?? '';
+
+        $this->assertStringContainsString('^11.0', $constraint);
+    }
+
+    public function test_testbench_supports_l11_l12_l13(): void
+    {
+        $constraint = $this->composer()['require-dev']['orchestra/testbench'] ?? '';
+
+        foreach (['^9.0', '^10.0', '^11.0'] as $required) {
+            $this->assertStringContainsString($required, $constraint);
+        }
+    }
+
+    public function test_composer_validate_succeeds(): void
+    {
+        $output = [];
+        $exit = 0;
+        exec('cd '.escapeshellarg(realpath(__DIR__.'/../..')).' && composer validate --strict 2>&1', $output, $exit);
+
+        $this->assertSame(0, $exit, "composer validate --strict failed:\n".implode("\n", $output));
+    }
 }

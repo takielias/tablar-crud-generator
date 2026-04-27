@@ -3,6 +3,8 @@
 namespace Tablar\CrudGenerator\Tests\Feature;
 
 use Illuminate\Filesystem\Filesystem;
+use Illuminate\Support\ServiceProvider;
+use Tablar\CrudGenerator\Commands\CrudGenerator;
 use Tablar\CrudGenerator\Tests\TestCase;
 
 /**
@@ -15,6 +17,7 @@ use Tablar\CrudGenerator\Tests\TestCase;
 class SnapshotBaselineTest extends TestCase
 {
     private string $baselineDir;
+
     private string $stubsDir;
 
     protected function setUp(): void
@@ -44,7 +47,7 @@ class SnapshotBaselineTest extends TestCase
 
     public function test_make_crud_signature_unchanged(): void
     {
-        $command = $this->app->make(\Tablar\CrudGenerator\Commands\CrudGenerator::class);
+        $command = $this->app->make(CrudGenerator::class);
         $signature = $command->getName().' '.implode(' ', array_map(
             fn ($d) => $d->getName().($d->isValueRequired() ? '=' : ''),
             $command->getDefinition()->getOptions()
@@ -54,7 +57,7 @@ class SnapshotBaselineTest extends TestCase
 
     public function test_service_provider_publishes_unchanged(): void
     {
-        $tags = \Illuminate\Support\ServiceProvider::publishableGroups();
+        $tags = ServiceProvider::publishableGroups();
         sort($tags);
         $this->assertSnapshot('publish-tags.txt', implode("\n", $tags)."\n");
     }
